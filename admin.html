@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Website editor</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; form-action 'none'; base-uri 'none'">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#08242d);--ink:light-dark(#0b2a34,#e9f3f4);--soft:light-dark(#48636b,#a9c2c8);--line:light-dark(#b9cacf,#2c505b);--pale:light-dark(#e2eff0,#0d303b);--hot:#f0642a;--bad:light-dark(#a3230c,#ffa48c)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"Segoe UI","Helvetica Neue",Arial,sans-serif}
+header{background:#0b3a47;color:#fff;padding:14px max(18px,calc(50vw - 480px));display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;justify-content:space-between}header b{font-size:18px}header a{color:#fff}
+main{max-width:996px;margin:auto;padding:32px 18px 80px}h1{font-size:34px;line-height:1.1;margin:0 0 12px}h2{font-size:24px;margin:0 0 6px}h3{margin:0;font-size:17px}p{margin:0 0 12px;max-width:68ch}.s{color:var(--soft)}
+label{display:block;font-weight:600;margin-top:16px}label small{display:block;font-weight:400;color:var(--soft);font-size:14px}
+input,select,textarea{width:100%;margin-top:5px;padding:10px 12px;min-height:46px;font:inherit;color:inherit;background:var(--bg);border:1.5px solid var(--line);border-radius:4px}textarea{min-height:84px}
+button{min-height:46px;padding:0 18px;font-family:inherit;font-size:16px;font-weight:600;border:1.5px solid var(--ink);background:none;color:inherit;border-radius:4px;cursor:pointer}button.k{background:var(--hot);border-color:var(--hot);color:#1d0d05}button:disabled{opacity:.5;cursor:wait}
+main a{color:light-dark(#0b5c74,#8fd3e0)}:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+#login{max-width:520px}.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 28px}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}.full{grid-column:1/-1}
+#drop{margin-top:18px;border:2px dashed var(--line);background:var(--pale);border-radius:6px;padding:26px;text-align:center;cursor:pointer}#drop.on{border-color:var(--hot)}#drop img{display:block;max-width:100%;max-height:260px;margin:0 auto 12px}
+.acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}#msg{position:sticky;bottom:0;margin-top:24px;padding:14px 18px;background:#0b3a47;color:#fff;border-radius:4px;white-space:pre-line}#msg.bad{background:#8f1f0a}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}.it p{margin:0;font-size:15px}.it div:last-child{display:flex;gap:8px;align-items:center}.it.off h3{text-decoration:line-through;color:var(--soft)}.it input{width:84px;margin:0}
+.sec{margin-top:32px}details{margin-top:24px}summary{cursor:pointer;font-weight:600;min-height:44px}ol li{margin:6px 0}
+@media(max-width:640px){.g{grid-template-columns:1fr}.it{grid-template-columns:1fr}}
+</style></head><body>
+<header><b>Website editor</b><a href="./">View website</a></header>
+<main>
+<form id="login"><h1>Sign in</h1><p class="s">Only the owner of this site's GitHub repository can save changes. GitHub checks the key each time.</p>
+<label>GitHub username<input id="user" name="username" autocomplete="username" required autocapitalize="none" spellcheck="false"></label>
+<label>Repository name<input id="repo" required autocapitalize="none" spellcheck="false"></label>
+<label>GitHub access key<small>Works as your password here. It goes only to GitHub and is forgotten when you close this page.</small><input id="key" type="password" name="password" autocomplete="current-password" required></label>
+<div class="acts"><button class="k">Sign in</button></div>
+<details><summary>How to get an access key</summary><ol><li>On GitHub, open Settings, then Developer settings, then Personal access tokens, then Fine-grained tokens.</li><li>Choose Generate new token. Give it a name and an expiry date.</li><li>Under Repository access, choose Only select repositories and pick this website's repository.</li><li>Under Permissions, then Repository permissions, set Contents to Read and write. Leave the rest.</li><li>Generate the token, copy it, and paste it above. Let your browser save it as the password.</li></ol><p>Never send this key to anyone. If it is ever exposed, delete it on the same GitHub page.</p></details></form>
+
+<section id="app" hidden>
+<div class="tabs" role="group" aria-label="Editor sections"><button id="t-add" data-v="add" aria-pressed="true">Add new</button><button id="t-man" data-v="man" aria-pressed="false">Edit or remove</button><button id="t-num" data-v="num" aria-pressed="false">Numbers and intro</button><button id="t-sch" data-v="sch" aria-pressed="false">Google Scholar</button><button id="out">Sign out</button></div>
+
+<form id="add"><h2 id="addh">Add something new</h2>
+<div class="g"><label class="full">What is it?<select id="type"></select></label>
+<label class="full"><span id="l-title"></span><input id="title" required maxlength="400"></label>
+<label><span id="l-org"></span><input id="org" maxlength="400"></label>
+<label><span id="l-date"></span><input id="date" maxlength="80"></label>
+<label class="full" id="w-note"><span id="l-note"></span><textarea id="note" maxlength="600"></textarea></label>
+<label id="w-link">Link to the paper<small>Starts with https://</small><input id="link" type="url"></label>
+<label id="w-topics">Filter group<select id="topics"><option value="">None</option><option value="cool">Electronics cooling</option><option value="store">Energy storage</option><option value="cool first">Electronics cooling, first author</option><option value="store first">Energy storage, first author</option><option value="first">First author only</option><option value="thesis">Thesis</option></select></label></div>
+<div id="drop" tabindex="0" role="button" aria-label="Choose a picture or PDF"><img id="prev" alt="" hidden><strong id="dt">Drop a picture or PDF here, or click to choose</strong><div class="s">JPG, PNG, WebP or PDF. For a PDF, the first page is used.</div></div><input id="file" type="file" accept="image/*,application/pdf" hidden>
+<div class="acts"><button class="k" id="save">Save to website</button><button type="button" id="cancel">Clear</button></div></form>
+
+<section id="man" hidden><h2>Edit or remove</h2><p class="s">Items marked "original" can be hidden and brought back. Items you added can be edited or deleted.</p><div id="list"></div></section>
+
+<section id="sch" hidden><h2>Update from Google Scholar</h2><ol><li><a href="https://scholar.google.com/citations?hl=en&user=a6Lz694AAAAJ&view_op=list_works&sortby=pubdate&pagesize=100" target="_blank" rel="noopener">Open your Google Scholar profile</a>. If there is a Show more button at the bottom, press it.</li><li>Select the whole page and copy it: Ctrl+A then Ctrl+C on Windows, Cmd+A then Cmd+C on Mac.</li><li>Come back, click in the box below and paste.</li></ol>
+<label>Paste here<textarea id="paste" placeholder="Paste your copied Scholar page"></textarea></label><div id="found"></div></section>
+
+<form id="num" hidden><h2>Numbers and intro</h2><p class="s">Use the Google Scholar section to fill the figures for you, or type them here. The number of journal papers is counted from your publication list.</p><div class="g">
+<label>Citations<input id="s-citations" inputmode="numeric"></label><label>h-index<input id="s-h" inputmode="numeric"></label><label>i10-index<input id="s-i10" inputmode="numeric"></label><label class="full">Figures are from<small>For example, March 2027</small><input id="s-asof"></label><label class="full">Headline<input id="s-lead" maxlength="120"></label><label class="full">Short introduction<textarea id="s-role" maxlength="300"></textarea></label></div><div class="acts"><button class="k">Save to website</button></div></form>
+</section>
+<div id="msg" role="status" hidden></div>
+</main>
+<script src="pdf.min.js"></script>
+<script>{
+const $=s=>document.querySelector(s),API='https://api.github.com';
+let key='',base='',branch='',data=null,sha=null,page=null,pic=null,editing=null;
+const T={fdp:['Faculty development programme','Programme title','Organised by','Dates'],certifications:['Certification','Course or certificate name','Issued by','Date'],events:['Workshop or symposium','Event name','Organised by','Date'],service:['Judging, innovation or service','Role or recognition','Organisation','Date'],photo:['Photo for Glimpses','Caption','Place or organiser','Date'],pub:['Publication','Paper title','Authors, with your name as S R Akhil Krishnan','Year','Journal, volume and article number'],exp:['Job or role','Job title','Organisation and place','Dates, such as Jan 2027 to present','What you do'],award:['Award or membership','Award name','Given by','Year']};
+$('#type').innerHTML=Object.keys(T).map(k=>`<option value="${k}">${T[k][0]}</option>`).join('');
+const say=(t,bad)=>{const m=$('#msg');m.hidden=!t;m.textContent=t||'';m.className=bad?'bad':''};
+const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=32768)s+=String.fromCharCode(...u8.subarray(i,i+32768));return btoa(s)};
+const enc=t=>b64(new TextEncoder().encode(t)),dec=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+async function gh(path,opt={}){
+  let r;try{r=await fetch(API+path,{...opt,cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+key,'X-GitHub-Api-Version':'2022-11-28'}})}catch{throw Error('Could not reach GitHub. Check your internet connection and try again.')}
+  if(r.ok)return r.json();
+  const e=Error({401:'GitHub did not accept the access key. It may be mistyped or expired.',403:'This key is not allowed to change the repository. Set Contents to Read and write.',404:'Not found. Check the username, the repository name, and that the key covers this repository.',409:'The site changed while you were editing. Sign in again and retry.',422:'GitHub refused the change. Sign in again and retry.'}[r.status]||'GitHub returned an error ('+r.status+').');e.status=r.status;throw e}
+const file=p=>base+'/contents/'+p;
+async function load(){
+  try{const f=await gh(file('content.json')+'?ref='+encodeURIComponent(branch));data=JSON.parse(dec(f.content));sha=f.sha}
+  catch(e){if(e.status!==404)throw e;data={};sha=null}
+  data.text??={};data.cites??={};data.added??=[];data.removed??=[]}
+async function store(why){
+  const r=await gh(file('content.json'),{method:'PUT',body:JSON.stringify({message:why,branch,content:enc(JSON.stringify(data,null,2)+'\n'),...(sha?{sha}:{})})});sha=r.content.sha}
+/* Reads the newest data, makes the change, then saves, so nothing saved elsewhere is lost. */
+async function change(why,fn){const old=data;try{await load();fn();await store(why)}catch(e){data=old;throw e}draw()}
+const DONE='Saved. The website updates in about one to two minutes. Refresh it to see the change.';
+async function run(fn,btn){say('Saving...');document.querySelectorAll('button').forEach(b=>b.disabled=true);try{await fn();say(DONE)}catch(e){say(e.message,1)}finally{document.querySelectorAll('button').forEach(b=>b.disabled=false)}}
+
+if(location.hostname.endsWith('.github.io')){const u=location.hostname.split('.')[0],p=location.pathname.split('/').filter(x=>x&&!x.endsWith('.html'));$('#user').value=u;$('#repo').value=p[0]||location.hostname}
+$('#login').onsubmit=async e=>{e.preventDefault();key=$('#key').value.trim();base='/repos/'+encodeURIComponent($('#user').value.trim())+'/'+encodeURIComponent($('#repo').value.trim());say('Signing in...');
+  try{const r=await gh(base);if(r.permissions&&!r.permissions.push)throw Error('This GitHub account cannot change the repository.');branch=r.default_branch;await load();
+    page=new DOMParser().parseFromString(await(await fetch('index.html',{cache:'no-store'})).text(),'text/html');
+    $('#key').value='';$('#login').hidden=true;$('#app').hidden=false;draw();say('')}
+  catch(x){key='';say(x.message,1)}};
+$('#out').onclick=()=>location.reload();
+const V=['add','man','num','sch'];document.querySelectorAll('.tabs [data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v));
+function show(v){V.forEach(x=>{$('#'+x).hidden=x!==v;$('#t-'+x).setAttribute('aria-pressed',x===v)});say('')}
+
+function labels(){const k=$('#type').value,t=T[k];$('#l-title').textContent=t[1];$('#l-org').textContent=t[2];$('#l-date').textContent=t[3];$('#l-note').textContent=t[4]||'';$('#w-note').hidden=!t[4];$('#w-link').hidden=$('#w-topics').hidden=k!=='pub';$('#drop').hidden=k==='pub';$('#date').required=k==='pub';
+  if(!pic)$('#dt').textContent=k==='exp'||k==='award'?'Drop the logo here, or click to choose':'Drop a picture or PDF here, or click to choose'}
+$('#type').onchange=labels;labels();
+function clear(){editing=null;pic=null;$('#add').reset();$('#prev').hidden=true;$('#file').value='';$('#type').disabled=false;$('#addh').textContent='Add something new';labels()}
+$('#cancel').onclick=()=>{clear();say('')};
+
+async function take(f){if(!f)return;say('Preparing the file...');
+  try{let src,w,h;const c=document.createElement('canvas'),x=c.getContext('2d');
+    if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){pdfjsLib.GlobalWorkerOptions.workerSrc='pdf.worker.min.js';const d=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise,p=await d.getPage(1),v=p.getViewport({scale:1}),q=p.getViewport({scale:1500/Math.max(v.width,v.height)});c.width=q.width;c.height=q.height;x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await p.render({canvasContext:x,viewport:q}).promise}
+    else{src=await createImageBitmap(f);const k=Math.min(1,1500/Math.max(src.width,src.height));c.width=w=Math.round(src.width*k);c.height=h=Math.round(src.height*k);x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(src,0,0,w,h)}
+    const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.87));pic=new Uint8Array(await b.arrayBuffer());$('#prev').src=URL.createObjectURL(b);$('#prev').hidden=false;$('#dt').textContent=f.name+'. Click to change it';say('')}
+  catch{say('That file could not be read. Use a JPG, PNG, WebP or PDF. iPhone HEIC photos must be saved as JPG first.',1)}}
+const D=$('#drop');D.onclick=()=>$('#file').click();D.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#file').click()}};$('#file').onchange=e=>take(e.target.files[0]);
+addEventListener('dragover',e=>{e.preventDefault();D.classList.add('on')});addEventListener('dragleave',()=>D.classList.remove('on'));addEventListener('drop',e=>{e.preventDefault();D.classList.remove('on');if(!$('#app').hidden&&!$('#add').hidden&&!D.hidden)take(e.dataTransfer.files[0])});
+
+$('#add').onsubmit=e=>{e.preventDefault();const k=$('#type').value,v=i=>$('#'+i).value.trim();
+  if(k==='photo'&&!pic&&!editing?.img)return say('Add a photo first.',1);
+  if(k==='pub'&&!/^\d{4}$/.test(v('date')))return say('Enter the year as four digits, such as 2027.',1);
+  const it={id:editing?.id||'new-'+Date.now().toString(36),type:k,title:v('title'),org:v('org'),date:v('date')};if(T[k][4])it.note=v('note');if(k==='pub'){it.link=v('link');it.topics=v('topics')}if(editing?.img)it.img=editing.img;
+  run(async()=>{const old=editing?.img;
+    if(pic&&k!=='pub'){it.img='uploads/'+it.id+'-'+Date.now().toString(36)+'.jpg';await gh(file(it.img),{method:'PUT',body:JSON.stringify({message:'Add picture: '+it.title,branch,content:b64(pic)})})}
+    await change((editing?'Update: ':'Add: ')+it.title,()=>{const i=data.added.findIndex(a=>a.id===it.id);i<0?data.added.push(it):data.added[i]=it});
+    if(old&&old!==it.img)await drop(old).catch(()=>{});clear()})};
+async function drop(p){const f=await gh(file(p)+'?ref='+encodeURIComponent(branch));await gh(file(p),{method:'DELETE',body:JSON.stringify({message:'Remove picture',branch,sha:f.sha})})}
+
+const kindOf=n=>{const i=n.dataset.id;if(i.startsWith('pub-'))return'pub';if(i.startsWith('exp-'))return'exp';if(i.startsWith('aw-'))return'award';if(i.startsWith('photo-'))return'photo';let p=n.parentElement.previousElementSibling;while(p&&p.tagName!=='H2')p=p.previousElementSibling;return p?.id};
+const add=(p,t,x,c)=>{const n=document.createElement(t);if(x!=null)n.textContent=x;if(c)n.className=c;p.append(n);return n};
+const originals=()=>[...page.querySelectorAll('[data-id]')].map(n=>{const d=n.querySelector('h3')||n.querySelector('div'),s=n.querySelector('small');return{id:n.dataset.id,type:kindOf(n),title:(s?d.firstChild.textContent+', '+s.textContent:d.textContent).trim(),org:n.querySelector('.at')?.textContent||'',cite:n.querySelector('.ct b')?.textContent||'0',orig:1}});
+function draw(){
+  const L=$('#list');L.textContent='';const all=originals();
+  for(const k in T){const items=[...data.added.filter(a=>a.type===k).reverse(),...all.filter(a=>a.type===k)];if(!items.length)continue;
+    const s=add(L,'div',null,'sec');add(s,'h2',T[k][0]);
+    for(const a of items){const off=data.removed.includes(a.id),r=add(s,'div',null,'it'+(off?' off':'')),t=add(r,'div');add(t,'h3',a.title);add(t,'p',[a.orig?'original':'added by you',a.org,a.date,off?'hidden':''].filter(Boolean).join(', '),'s');
+      const b=add(r,'div');
+      if(k==='pub'){const i=add(b,'input');i.inputMode='numeric';i.id='c-'+a.id;i.dataset.c=a.id;i.value=i.defaultValue=data.cites[a.id]??a.cite??0;i.setAttribute('aria-label','Citations for '+a.title)}
+      if(a.orig)add(b,'button',off?'Show again':'Hide').onclick=()=>run(()=>change((off?'Show: ':'Hide: ')+a.title,()=>{data.removed=data.removed.filter(x=>x!==a.id);if(!off)data.removed.push(a.id)}));
+      else{add(b,'button','Edit').onclick=()=>{clear();editing=a;$('#type').value=k;$('#type').disabled=true;for(const f of['title','org','date','note','link','topics'])$('#'+f).value=a[f]||'';labels();$('#addh').textContent='Edit this item';if(a.img)$('#dt').textContent='Picture already saved. Drop a new one to replace it';show('add');scrollTo(0,0)};
+        const x=add(b,'button','Delete');x.onclick=()=>{if(x.textContent==='Delete'){x.textContent='Delete for good?';setTimeout(()=>x.textContent='Delete',4000);return}
+          run(async()=>{await change('Delete: '+a.title,()=>{data.added=data.added.filter(y=>y.id!==a.id);delete data.cites[a.id]});if(a.img)await drop(a.img)})}}}
+    if(k==='pub')add(add(s,'div',null,'acts'),'button','Save citation counts','k').onclick=()=>{const c=[...L.querySelectorAll('[data-c]')].filter(i=>i.value!==i.defaultValue);if(!c.length)return say('No citation count has changed.');if(c.some(i=>!/^\d+$/.test(i.value.trim())))return say('Citation counts must be whole numbers.',1);const n=c.map(i=>[i.dataset.c,+i.value]);run(()=>change('Update citation counts',()=>n.forEach(([i,v])=>data.cites[i]=v)))}}
+  for(const k of['citations','h','i10','asof','lead','role'])$('#s-'+k).value=data.text[k]||page.querySelector('[data-s="'+k+'"]').textContent.trim()}
+/* Google Scholar: reads a page the owner copied. Nothing is fetched from Scholar. */
+const norm=t=>t.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g,''),same=(a,b)=>{a=norm(a);b=norm(b);const n=Math.min(a.length,b.length);return n>24&&a.slice(0,n)===b.slice(0,n)};
+function readScholar(html,text){
+  const out={pubs:[],st:{}},d=new DOMParser().parseFromString(html||'','text/html');
+  for(const tr of d.querySelectorAll('tr')){const c=[...tr.cells],a=tr.querySelector('a[href*="view_citation"],a[href*="citation_for_view"],a.gsc_a_at');
+    if(a&&c.length>2){const g=[...c[0].querySelectorAll('div')].filter(x=>!x.children.length||!x.querySelector('div')).map(x=>x.textContent.trim());out.pubs.push({title:a.textContent.trim(),org:g[0]||'',note:(g[1]||'').replace(/,\s*(19|20)\d\d$/,''),cite:parseInt(c[1].textContent)||0,date:(c[2].textContent.match(/(19|20)\d\d/)||[''])[0]})}
+    else if(c.length>1){const k={citations:'citations','h-index':'h','i10-index':'i10'}[c[0].textContent.trim().toLowerCase()],v=parseInt(c[1].textContent);if(k&&v>=0)out.st[k]=v}}
+  const t=(text||'').replace(/\r/g,'');
+  for(const[k,x]of[['citations',/(?:^|\n)\s*Citations\s+(\d+)/i],['h',/h-index\s+(\d+)/i],['i10',/i10-index\s+(\d+)/i]])if(out.st[k]==null){const m=t.match(x);if(m)out.st[k]=+m[1]}
+  if(!out.pubs.length)for(const m of t.matchAll(/(?:^|\n)([^\n\t]{20,})\n([^\n\t]+)(?:\n([^\n\t]+))?\s*\t\s*(\d*)\*?\s*\t\s*((?:19|20)\d\d)/g))out.pubs.push({title:m[1].trim(),org:m[2].trim(),note:(m[3]||'').trim().replace(/,\s*(19|20)\d\d$/,''),cite:+m[4]||0,date:m[5]});
+  return out}
+$('#paste').onpaste=e=>{e.preventDefault();const c=e.clipboardData,html=c.getData('text/html'),text=c.getData('text/plain'),F=$('#found');F.textContent='';say('');
+  if(!/Akhil Krishnan/i.test(text+html))return say('This does not look like your Google Scholar profile. Open it with the link above, then copy the whole page.',1);
+  const g=readScholar(html,text);if(!g.pubs.length||g.st.citations==null)return say('The list could not be read. Select the whole profile page with Ctrl+A or Cmd+A, then copy and paste again.',1);
+  const mine=[...data.added.filter(a=>a.type==='pub').map(a=>({...a,cite:0})),...originals().filter(a=>a.type==='pub')],ch=[],nw=[];
+  for(const p of g.pubs){const m=mine.find(a=>same(a.title,p.title));if(!m)nw.push(p);else{const old=+(data.cites[m.id]??m.cite??0);if(old!==p.cite)ch.push([m.id,p.cite,m.title,old])}}
+  const month=new Date().toLocaleDateString('en-GB',{month:'long',year:'numeric'}),s=add(F,'div',null,'sec');add(s,'h2','Found on Google Scholar');
+  add(s,'p','Citations '+g.st.citations+', h-index '+(g.st.h??'not found')+', i10-index '+(g.st.i10??'not found')+'. '+g.pubs.length+' works read.');
+  add(s,'p',ch.length?'Papers with a new citation count:':'Citation counts for your papers have not changed.');for(const[,n,t,o]of ch){const r=add(s,'div',null,'it'),d=add(r,'div');add(d,'h3',t);add(d,'p',o+' before, '+n+' now','s')}
+  add(add(s,'div',null,'acts'),'button','Save these figures','k').onclick=()=>run(()=>change('Update figures from Google Scholar',()=>{for(const k in g.st)data.text[k]=''+g.st[k];data.text.asof=month;ch.forEach(([i,n])=>data.cites[i]=n)}));
+  const w=add(F,'div',null,'sec');add(w,'h2','New works');add(w,'p',nw.length?'These are on Google Scholar but not on your website. Check that each one is yours before adding it.':'Every work on Google Scholar is already on your website.','s');
+  for(const p of nw){const r=add(w,'div',null,'it'),d=add(r,'div');add(d,'h3',p.title);add(d,'p',[p.org,p.note,p.date].filter(Boolean).join(', '),'s');add(add(r,'div'),'button','Add').onclick=()=>{clear();$('#type').value='pub';$('#title').value=p.title;$('#org').value=p.org.replace(/\b(AK SR|SRA Krishnan|S R Akhil Krishnan)\b/,'S R Akhil Krishnan');$('#date').value=p.date;$('#note').value=p.note;labels();show('add');scrollTo(0,0);say('Check the details, add the link to the paper, then save.')}}};
+$('#num').onsubmit=e=>{e.preventDefault();const t={};for(const k of['citations','h','i10','asof','lead','role']){const v=$('#s-'+k).value.trim();if(v&&v!==page.querySelector('[data-s="'+k+'"]').textContent.trim())t[k]=v}run(()=>change('Update numbers and introduction',()=>data.text=t))};
+}</script></body></html>
